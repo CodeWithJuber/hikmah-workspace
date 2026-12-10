@@ -16,7 +16,7 @@
   "dependencies": {
     "@homebridge/node-pty-prebuilt-multiarch": "0.14.1",
     "ssh2": "1.17.0",
-    "ws": "8.21.3"
+    "ws": "8.23.0"
   },
   "devDependencies": {
     "@types/node": "^22.20.2",
