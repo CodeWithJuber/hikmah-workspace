@@ -17,6 +17,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import postcss from 'postcss';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const source = join(root, 'design/hikmah-theme.ts');
@@ -31,7 +32,18 @@ function compilePalette() {
       cwd: root,
       stdio: ['ignore', 'ignore', 'inherit'],
     });
-    return readFileSync(out, 'utf8');
+    const sheet = postcss.parse(readFileSync(out, 'utf8'));
+    // The layout sets data-theme from the saved preference before first paint.
+    // Keep Astryx's explicit mode rules and omit its OS-only fallback.
+    sheet.walkAtRules('media', (rule) => {
+      if (/^(?:not all and )?\(prefers-color-scheme:\s*(?:light|dark)\)$/.test(rule.params)) {
+        rule.remove();
+      }
+    });
+    sheet.walkAtRules('layer', (layer) => {
+      if (layer.params === 'astryx-theme') layer.prepend('\n  :root { color-scheme: light dark; }');
+    });
+    return sheet.toString();
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
