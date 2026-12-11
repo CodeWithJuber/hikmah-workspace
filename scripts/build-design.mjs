@@ -14,8 +14,7 @@
  *   node scripts/build-design.mjs --check    fail if it is stale
  */
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdtempSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -24,16 +23,25 @@ const source = join(root, 'design/hikmah-theme.ts');
 const target = join(root, 'app/styles/palette.generated.css');
 const cli = join(root, 'node_modules/@astryxdesign/cli/clients/cli/bin/astryx.mjs');
 
-const out = join(mkdtempSync(join(tmpdir(), 'hikmah-design-')), 'palette.generated.css');
-execFileSync(process.execPath, [cli, 'theme', 'build', source, '-o', out], {
-  cwd: root,
-  stdio: ['ignore', 'ignore', 'inherit'],
-});
+function compilePalette() {
+  const directory = mkdtempSync(join(root, '.hikmah-design-'));
+  try {
+    const out = join(directory, 'palette.generated.css');
+    execFileSync(process.execPath, [cli, 'theme', 'build', source, '-o', out], {
+      cwd: root,
+      stdio: ['ignore', 'ignore', 'inherit'],
+    });
+    return readFileSync(out, 'utf8');
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+
 // The generator stamps the command it was run with, including the output path,
 // which is a temp directory here and so differs on every run. Rewritten to the
 // command a person would actually type: deterministic, and more use to whoever
 // reads the header wondering how to regenerate it.
-const built = readFileSync(out, 'utf8')
+const built = compilePalette()
   .replace(/^ \* Command: .*$/m, ' * Command: npm run design:build')
   // Astryx names its colour tokens `--color-*`. So does Tailwind: `--color-*`
   // IS Tailwind's theme namespace, and app/globals.css's `@theme inline` block

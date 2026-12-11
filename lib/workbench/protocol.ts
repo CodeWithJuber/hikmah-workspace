@@ -14,7 +14,7 @@ export function controlFrame(frame: ControlFrame): string {
 }
 
 /** Encode keystrokes. Sent as binary, which is what marks them as input. */
-export function encodeInput(text: string): Uint8Array {
+export function encodeInput(text: string) {
   return new TextEncoder().encode(text);
 }
 
